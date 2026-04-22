@@ -1,12 +1,13 @@
 // AppNavigator.js
 import React, { useContext, useState } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { AppContext } from '../context/AppContext';
 import AppSidebar from './AppSidebar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, Pattern, Rect } from 'react-native-svg';
 
 // Import Screens
 import Home from '../screens/Home';
@@ -19,56 +20,107 @@ import HistoryDetail from '../screens/HistoryDetail';
 const Stack = createNativeStackNavigator();
 
 // 1. Komponen Header 
+// Komponen Header Kustom dengan Latar Belakang Garis (Stripe)
 const CustomHeader = ({ navigation, toggleSidebar }) => {
   const { cart, theme } = useContext(AppContext);
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
-  
-  // Ambil ukuran tinggi status bar HP secara otomatis
   const insets = useSafeAreaInsets(); 
+
+  // Konfigurasi Lebar dan Warna Garis
+  const STRIPE_WIDTH = 30; // Lebar 1 garis (putih atau biru)
+  const COLOR_WHITE = '#FFFFFF';
+  const COLOR_BLUE = '#B4C6D4'; // Warna biru muda sesuai gambarmu
 
   return (
     <View style={{
-      paddingTop: insets.top, // <-- INI KUNCINYA, dorong isi header ke bawah status bar
-      paddingBottom: 10,      // Tambah sedikit ruang di bawah
-      backgroundColor: theme.background,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 15,
-      elevation: 2, 
+      paddingTop: insets.top, // Dorong ke bawah status bar
+      height: 70 + insets.top, // Tinggi header total
+      justifyContent: 'center',
+      elevation: 4, 
       shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1 
     }}>
-      {/* Tombol Hamburger */}
-      <TouchableOpacity onPress={toggleSidebar}>
-        <Ionicons name="menu" size={32} color={theme.text} />
-      </TouchableOpacity>
+      
+      {/* 1. LAYER BACKGROUND (SVG STRIPES) */}
+      <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
+        <Svg width="100%" height="100%">
+          <Defs>
+            {/* Membuat Pola (Pattern) Garis Berulang */}
+            <Pattern id="stripes" width={STRIPE_WIDTH * 2} height="100%" patternUnits="userSpaceOnUse">
+              <Rect width={STRIPE_WIDTH} height="100%" fill={COLOR_WHITE} />
+              <Rect x={STRIPE_WIDTH} width={STRIPE_WIDTH} height="100%" fill={COLOR_BLUE} />
+            </Pattern>
+          </Defs>
+          {/* Menerapkan pola ke seluruh area */}
+          <Rect width="100%" height="100%" fill="url(#stripes)" />
+        </Svg>
+      </View>
 
-      {/* Judul Aplikasi */}
-      <Text style={{
-        fontFamily: 'PPNeuebit',
-        fontSize: 32,
-        color: theme.accent, 
+      {/* 2. LAYER KONTEN (Tombol & Teks) */}
+      <View style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: 15,
       }}>
-        ✨ Pretty On Paper
-      </Text>
+        
+        {/* Tombol Hamburger */}
+        <TouchableOpacity onPress={toggleSidebar} style={styles.iconContainer}>
+          <Ionicons name="menu" size={32} color={theme.accent} />
+        </TouchableOpacity>
 
-      {/* Ikon Cart */}
-      <TouchableOpacity onPress={() => navigation.navigate('Cart')}>
-        <Ionicons name="cart" size={28} color={theme.text} />
-        {totalItems > 0 && (
-          <View style={{
-            position: 'absolute', right: -5, top: -5, 
-            backgroundColor: theme.accent, 
-            borderRadius: 10, width: 18, height: 18, 
-            justifyContent: 'center', alignItems: 'center'
+        {/* Judul Aplikasi dengan Shadow Teks */}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+          <Text style={{
+            fontFamily: 'PPNeuebit',
+            fontSize: 34,
+            color: theme.accent, 
+            textShadowColor: 'rgba(0, 0, 0, 0.2)', // Efek bayangan seperti di gambarmu
+            textShadowOffset: { width: 1, height: 1 },
+            textShadowRadius: 2,
           }}>
-            <Text style={{ color: 'white', fontSize: 10, fontWeight: 'bold' }}>{totalItems}</Text>
-          </View>
-        )}
-      </TouchableOpacity>
+            ✨ Pretty On Paper
+          </Text>
+          {/* Ikon Tanda Seru Kecil (!) */}
+          <Text style={{
+            fontFamily:'PPMondwest',
+            color: theme.accent,
+            fontSize: 14,
+            fontWeight: 'bold',
+            marginTop: 4,
+            marginLeft: 2,
+          }}>
+            (!)
+          </Text>
+        </View>
+
+        {/* Ikon Cart */}
+        <TouchableOpacity onPress={() => navigation.navigate('Cart')} style={styles.iconContainer}>
+          <Ionicons name="cart" size={28} color={theme.accent} />
+          {totalItems > 0 && (
+            <View style={{
+              position: 'absolute', right: -5, top: -5, 
+              backgroundColor: '#FF3B30', // Badge merah terang
+              borderRadius: 10, width: 18, height: 18, 
+              justifyContent: 'center', alignItems: 'center',
+              borderWidth: 1, borderColor: '#fff' // Garis putih kecil di sekeliling badge
+            }}>
+              <Text style={{ color: 'white', fontSize: 10, fontWeight: 'bold' }}>{totalItems}</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+
+      </View>
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  iconContainer: {
+    padding: 5,
+    backgroundColor: 'rgba(255, 255, 255, 0.7)', // Background blur putih
+    borderRadius: 8,
+  }
+});
 
 // 2. Wrapper Utama Aplikasi (Menggabungkan Header, Sidebar, dan Stack)
 const MainApp = ({ navigation }) => {

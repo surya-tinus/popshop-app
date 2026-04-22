@@ -1,14 +1,23 @@
-import React, { useContext } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions } from 'react-native';
+import React, { useContext, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
 import Swiper from 'react-native-swiper';
 import { Ionicons } from '@expo/vector-icons';
 import { AppContext } from '../context/AppContext';
 
-const { width } = Dimensions.get('window');
-
 export default function Home() {
-  // 1. Panggil data produk dan 'theme' dari otak aplikasi kita
-  const { products, addToCart, addToWishlist, theme } = useContext(AppContext);
+  // 1. Panggil `sliders` dari context
+  const { products, sliders, addToCart, addToWishlist, theme } = useContext(AppContext);
+  
+  const [starredItems, setStarredItems] = useState([]);
+
+  const handleToggleStar = (item) => {
+    addToWishlist(item);
+    if (starredItems.includes(item.id)) {
+      setStarredItems(starredItems.filter(id => id !== item.id));
+    } else {
+      setStarredItems([...starredItems, item.id]);
+    }
+  };
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: theme.background }]}>
@@ -19,14 +28,16 @@ export default function Home() {
           autoplay 
           showsPagination={true} 
           dotColor="#ccc" 
-          activeDotColor={theme.accent} // Titik aktif pakai warna Accent
+          activeDotColor={theme.accent} 
         >
-          {products.slice(0, 5).map((item) => (
-            <View key={`slider-${item.id}`} style={[styles.slide, { backgroundColor: theme.card }]}>
-              {/* Placeholder Gambar Slider */}
-              <View style={styles.imagePlaceholder}>
-                <Ionicons name="image-outline" size={60} color={theme.mutedText} />
-              </View>
+          {/* 2. Gunakan data `sliders` di sini, bukan `products` */}
+          {sliders.map((item) => (
+            <View key={item.id} style={[styles.slide, { backgroundColor: theme.card }]}>
+              <Image 
+                source={item.image} 
+                style={styles.imagePlaceholder} 
+                resizeMode="cover" // Slider biasanya lebih bagus pakai 'cover' agar full memenuhi kotak
+              />
             </View>
           ))}
         </Swiper>
@@ -34,34 +45,44 @@ export default function Home() {
 
       {/* --- SECTION 2: PRODUCT LIST (GRID) --- */}
       <View style={styles.gridContainer}>
-        {products.map((item) => (
-          <View key={item.id} style={[styles.card, { backgroundColor: theme.card }]}>
-            
-            {/* Placeholder Gambar Produk (Kotak Putih/Abu sesuai desain) */}
-            <View style={styles.imagePlaceholderSmall} />
-            
-            {/* Teks dengan Custom Font */}
-            <Text style={[styles.productName, { color: theme.text }]} numberOfLines={1}>
-              {item.name}
-            </Text>
-            <Text style={[styles.productPrice, { color: theme.accent }]}>
-              Rp {item.price.toLocaleString('id-ID')}
-            </Text>
-            
-            {/* Action Row: Star & Plus (Sesuai posisi di mockup) */}
-            <View style={styles.actionRow}>
-              <TouchableOpacity onPress={() => addToWishlist(item)}>
-                {/* Pakai warna sekunder untuk ikon bintang */}
-                <Ionicons name="star-outline" size={26} color={theme.secondary} />
-              </TouchableOpacity>
-              
-              <TouchableOpacity onPress={() => addToCart(item)}>
-                <Ionicons name="add" size={28} color={theme.text} />
-              </TouchableOpacity>
-            </View>
+        {products.map((item) => {
+          const isStarred = starredItems.includes(item.id);
 
-          </View>
-        ))}
+          return (
+            <View key={item.id} style={[styles.card, { backgroundColor: theme.card }]}>
+              
+              {/* UBAH INI MENJADI "cover" */}
+              <Image 
+                source={item.image} 
+                style={styles.imagePlaceholderSmall} 
+                resizeMode="contain" // <-- INI YANG AKAN MEMBUAT GAMBAR FULL MENGISI KOTAK 3:4 TANPA SISA RUANG PUTIH
+              />
+              
+              <Text style={[styles.productName, { color: theme.text }]} numberOfLines={1}>
+                {item.name}
+              </Text>
+
+              <Text style={[styles.productPrice, { color: theme.accent}]}>
+  Rp {item.price.toLocaleString('id-ID')}
+</Text>
+              
+              <View style={styles.actionRow}>
+                <TouchableOpacity onPress={() => handleToggleStar(item)}>
+                  <Ionicons 
+                    name={isStarred ? "star" : "star-outline"} 
+                    size={26} 
+                    color="#EEBB5D" 
+                  />
+                </TouchableOpacity>
+                
+                <TouchableOpacity onPress={() => addToCart(item)}>
+                  <Ionicons name="add" size={28} color={theme.text} />
+                </TouchableOpacity>
+              </View>
+
+            </View>
+          );
+        })}
       </View>
       
     </ScrollView>
@@ -69,18 +90,16 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1 
-  },
+  container: { flex: 1 },
   sliderContainer: { 
-    height: 250, // Ditinggikan sedikit biar proporsional
+    height: 250, 
     marginTop: 15,
     marginBottom: 10,
   },
   slide: { 
     flex: 1, 
     marginHorizontal: 20, 
-    marginBottom: 40, // Space untuk pagination dots
+    marginBottom: 40, 
     borderRadius: 15, 
     justifyContent: 'center', 
     alignItems: 'center', 
@@ -88,15 +107,12 @@ const styles = StyleSheet.create({
     shadowColor: '#000', 
     shadowOpacity: 0.05, 
     shadowRadius: 5, 
-    shadowOffset: { width: 0, height: 2 } 
+    shadowOffset: { width: 0, height: 2 },
+    overflow: 'hidden' // Memastikan gambar cover tidak keluar dari lengkungan radius
   },
   imagePlaceholder: { 
     width: '100%', 
     height: '100%', 
-    borderRadius: 15, 
-    justifyContent: 'center', 
-    alignItems: 'center', 
-    backgroundColor: 'rgba(150,150,150,0.1)' 
   },
   gridContainer: { 
     flexDirection: 'row', 
@@ -106,9 +122,9 @@ const styles = StyleSheet.create({
     paddingBottom: 20 
   },
   card: { 
-    width: (width / 2) - 28, 
+    width: '47%', 
     borderRadius: 15, 
-    padding: 12, // Disesuaikan agar pas
+    padding: 12, 
     marginBottom: 15, 
     elevation: 1, 
     shadowColor: '#000', 
@@ -117,19 +133,20 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 } 
   },
   imagePlaceholderSmall: { 
-    width: '100%', 
-    height: 120, // Diperbesar supaya mirip card di mockup
-    backgroundColor: '#FFFFFF', // Putih cerah untuk gambar
+    width: '100%',
+    height: 180,
+    aspectRatio: 63/88, 
     borderRadius: 10, 
     marginBottom: 12 
-  },
+},
   productName: { 
-    fontFamily: 'PPNeuebit', // CUSTOM FONT!
+    fontFamily: 'PPNeuebit', 
     fontSize: 24, 
-    marginBottom: -4, // Mengurangi jarak bawaan font
+    marginBottom: -4, 
   },
   productPrice: { 
-    fontFamily: 'PPMondwest', // CUSTOM FONT!
+    fontFamily: 'PPMondwest',
+    paddingTop: 5,
     fontSize: 15, 
     marginBottom: 10 
   },

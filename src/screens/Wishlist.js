@@ -1,29 +1,36 @@
 // Wishlist.js
 import React, { useContext } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { SwipeListView } from 'react-native-swipe-list-view';
 import { Ionicons } from '@expo/vector-icons';
 import { AppContext } from '../context/AppContext';
 
 export default function Wishlist() {
-  const { wishlist, removeFromWishlist, addToCart, isDarkMode } = useContext(AppContext);
+  const { wishlist, removeFromWishlist, addToCart, isDarkMode, theme } = useContext(AppContext);
 
-  // Styling dinamis
-  const bgColor = isDarkMode ? '#121212' : '#cfcfcf';
-  const cardColor = isDarkMode ? '#1e1e1e' : '#ffffff';
-  const textColor = isDarkMode ? '#ffffff' : '#000000';
+  const bgColor = theme.background;
+  const cardColor = isDarkMode ? '#1E1E1E' : '#FFFFFF';
+  const textColor = theme.text;
+  const accentColor = theme.accent; 
 
   // --- RENDER ITEM DEPAN (Yang bisa digeser) ---
   const renderItem = (data) => (
-    <View style={[styles.wishlistItem, { backgroundColor: cardColor }]}>
-      <View style={styles.imagePlaceholder}>
-        <Ionicons name="cube-outline" size={30} color="#888" />
-      </View>
+    <View style={[styles.wishlistItem, { backgroundColor: cardColor, shadowColor: isDarkMode ? '#000' : '#ccc' }]}>
+      <Image 
+  source={data.item.image} 
+  style={styles.imagePlaceholder} 
+  resizeMode="contain"
+/>
+      
       <View style={styles.itemDetails}>
+        {/* Menggunakan PPMondwest untuk Nama Barang */}
         <Text style={[styles.itemName, { color: textColor }]} numberOfLines={1}>
           {data.item.name}
         </Text>
-        <Text style={styles.itemPrice}>Rp {data.item.price.toLocaleString('id-ID')}</Text>
+        {/* Menggunakan PPNeuebit untuk Harga agar tebal dan stand-out */}
+        <Text style={[styles.itemPrice, { color: accentColor }]}>
+          Rp {data.item.price.toLocaleString('id-ID')}
+        </Text>
       </View>
     </View>
   );
@@ -39,7 +46,8 @@ export default function Wishlist() {
           removeFromWishlist(data.item.id);
         }}
       >
-        <Ionicons name="cart" size={30} color="#fff" />
+        <Ionicons name="cart" size={24} color="#fff" />
+        <Text style={styles.actionText}>Keranjang</Text>
       </TouchableOpacity>
 
       {/* Tombol Kanan (Hapus) */}
@@ -47,7 +55,8 @@ export default function Wishlist() {
         style={[styles.actionBtn, styles.deleteAction]}
         onPress={() => removeFromWishlist(data.item.id)}
       >
-        <Ionicons name="trash-outline" size={30} color="#fff" />
+        <Ionicons name="trash-outline" size={24} color="#fff" />
+        <Text style={styles.actionText}>Hapus</Text>
       </TouchableOpacity>
     </View>
   );
@@ -56,26 +65,32 @@ export default function Wishlist() {
   if (wishlist.length === 0) {
     return (
       <View style={[styles.emptyContainer, { backgroundColor: bgColor }]}>
-        <Ionicons name="heart-dislike-outline" size={80} color="#888" />
-        <Text style={[styles.emptyText, { color: textColor }]}>Wishlist kamu masih kosong</Text>
+        <Ionicons name="heart-dislike-outline" size={80} color={isDarkMode ? '#444' : '#ccc'} />
+        {/* Menggunakan PPNeuebit untuk judul kosong */}
+        <Text style={[styles.emptyText, { color: textColor }]}>Belum ada barang impian nih</Text>
+        {/* Menggunakan PPMondwest untuk sub-teks */}
+        <Text style={{ fontFamily: 'PPMondwest', color: '#888', marginTop: 8, fontSize: 16 }}>
+          Yuk, tandai barang favoritmu di Home!
+        </Text>
       </View>
     );
   }
 
   return (
     <View style={[styles.container, { backgroundColor: bgColor }]}>
-      <Text style={[styles.infoText, { color: isDarkMode ? '#aaa' : '#555' }]}>
+      {/* Teks petunjuk menggunakan PPMondwest */}
+      <Text style={[styles.infoText, { color: isDarkMode ? '#888' : '#aaa' }]}>
         💡 Geser Kanan untuk Cart | Geser Kiri untuk Hapus
       </Text>
+      
       <SwipeListView
         data={wishlist}
         keyExtractor={(item) => item.id.toString()}
         renderItem={renderItem}
         renderHiddenItem={renderHiddenItem}
-        leftOpenValue={80}   // Seberapa jauh bisa digeser ke kanan (buka tombol kiri)
-        rightOpenValue={-80} // Seberapa jauh bisa digeser ke kiri (buka tombol kanan)
-        contentContainerStyle={{ paddingBottom: 20 }}
-        // Untuk animasi yang lebih halus
+        leftOpenValue={85}   
+        rightOpenValue={-85} 
+        contentContainerStyle={{ paddingBottom: 40, paddingTop: 10 }}
         useNativeDriver={false}
       />
     </View>
@@ -85,39 +100,70 @@ export default function Wishlist() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  emptyText: { fontSize: 18, marginTop: 10, fontWeight: 'bold' },
-  infoText: { textAlign: 'center', fontSize: 12, marginVertical: 10 },
+  emptyText: { 
+    fontFamily: 'PPNeuebit', // Font kustom
+    fontSize: 26, 
+    marginTop: 15, 
+    letterSpacing: 1 
+  },
+  infoText: { 
+    fontFamily: 'PPMondwest', // Font kustom
+    textAlign: 'center', 
+    fontSize: 14, 
+    marginTop: 5, 
+    marginBottom: 10 
+  },
   
-  // Style Item Depan
   wishlistItem: {
     flexDirection: 'row',
     padding: 15,
-    marginHorizontal: 15,
-    marginBottom: 2,
+    marginHorizontal: 20, 
+    marginBottom: 12,     
+    borderRadius: 16,     
     alignItems: 'center',
-    elevation: 2, // Tambah shadow
+    elevation: 3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
   imagePlaceholder: {
-    width: 60, height: 60, backgroundColor: 'rgba(150,150,150,0.2)',
-    borderRadius: 10, justifyContent: 'center', alignItems: 'center', marginRight: 15,
-  },
+  width: 60, 
+  height: 80,  // sedikit portrait biar kartu keliatan
+  borderRadius: 12, 
+  marginRight: 15,
+},
   itemDetails: { flex: 1 },
-  itemName: { fontSize: 16, fontWeight: 'bold' },
-  itemPrice: { fontSize: 14, color: '#02cc70', fontWeight: 'bold', marginTop: 4 },
+  itemName: { 
+    fontFamily: 'PPMondwest', // Font kustom
+    fontSize: 18, // Dibesarkan sedikit karena font pixel kadang terasa kecil
+    marginBottom: 2 
+  },
+  itemPrice: { 
+    fontFamily: 'PPNeuebit', // Font kustom
+    fontSize: 22, 
+    marginTop: 2 
+  },
 
-  // Style Latar Belakang (Tombol Aksi)
   rowBack: {
     flex: 1,
     flexDirection: 'row',
-    justifyContent: 'space-between', // Pisahkan tombol ke ujung kiri & kanan
-    marginHorizontal: 15,
-    marginBottom: 2,
+    justifyContent: 'space-between', 
+    marginHorizontal: 20, 
+    marginBottom: 12,     
   },
   actionBtn: {
-    width: 80,
+    width: 85,
+    height: '100%',
     justifyContent: 'center',
     alignItems: 'center',
+    borderRadius: 16, 
   },
-  cartAction: { backgroundColor: '#02f202' }, // Hijau
-  deleteAction: { backgroundColor: '#ff3b30' }, // Merah
+  cartAction: { backgroundColor: '#34C759' }, 
+  deleteAction: { backgroundColor: '#FF3B30' }, 
+  actionText: { 
+    fontFamily: 'PPMondwest', // Font kustom
+    color: '#FFF', 
+    fontSize: 14, 
+    marginTop: 4 
+  } 
 });
